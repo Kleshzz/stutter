@@ -95,7 +95,11 @@ impl WmBackend for HyprlandBackend {
             if event.starts_with("activewindow>>") {
                 match get_active_window(&self.cmd_socket_path).await {
                     Ok((pid, addr, class)) => {
-                        return Ok(Some(FocusChange::Focused(FocusEvent { pid, addr, class })));
+                        return Ok(Some(FocusChange::Focused(FocusEvent {
+                            pid,
+                            addr,
+                            class: Some(class),
+                        })));
                     }
                     Err(crate::error::StutterError::NoActiveWindow) => {
                         return Ok(Some(FocusChange::Unfocused));

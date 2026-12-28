@@ -8,11 +8,12 @@ use crate::error::Result;
 pub struct FocusEvent {
     pub pid: u32,
     pub addr: String,
-    pub class: String,
+    pub class: Option<String>,
 }
 
 pub enum FocusChange {
     Focused(FocusEvent),
+    FocusedWithoutPid,
     Unfocused,
 }
 

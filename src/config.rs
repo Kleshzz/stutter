@@ -79,9 +79,9 @@ impl Config {
         self
     }
 
-    pub fn focused_nice_for(&self, class: &str) -> i32 {
-        self.apps
-            .get(class)
+    pub fn focused_nice_for(&self, class: Option<&str>) -> i32 {
+        class
+            .and_then(|class| self.apps.get(class))
             .and_then(|a| a.focused_nice)
             .unwrap_or(self.focused_nice)
     }
@@ -239,15 +239,15 @@ mod tests {
         let cfg: Config =
             toml::from_str("focused_nice = -5\ndefault_nice = 0\n[apps]\nfirefox = { focused_nice = -10 }")
                 .unwrap();
-        assert_eq!(cfg.focused_nice_for("firefox"), -10);
-        assert_eq!(cfg.focused_nice_for("kitty"), -5);
+        assert_eq!(cfg.focused_nice_for(Some("firefox")), -10);
+        assert_eq!(cfg.focused_nice_for(Some("kitty")), -5);
     }
 
     #[test]
     fn per_app_without_focused_nice_falls_back_to_global() {
         let cfg: Config =
             toml::from_str("focused_nice = -5\ndefault_nice = 0\n[apps]\nfirefox = {}").unwrap();
-        assert_eq!(cfg.focused_nice_for("firefox"), -5);
+        assert_eq!(cfg.focused_nice_for(Some("firefox")), -5);
     }
 
     #[test]
@@ -259,7 +259,7 @@ mod tests {
             default_nice: 0,
             apps,
         };
-        assert_eq!(cfg.focused_nice_for("firefox"), -5);
+        assert_eq!(cfg.focused_nice_for(Some("firefox")), -5);
     }
 
     #[test]

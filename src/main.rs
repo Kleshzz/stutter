@@ -52,11 +52,9 @@ fn handle_focus_event(
         return;
     }
 
+    let class = event.class.as_deref().unwrap_or("<unknown>");
     if *prev_pid == Some(event.pid) {
-        info!(
-            "focus moved to another window of pid {} ({})",
-            event.pid, event.class
-        );
+        info!("focus moved to another window of pid {} ({})", event.pid, class);
         current_boosted_nice.take();
         *prev_addr = Some(event.addr.clone()); // update address to prevent deduplication from using a stale value
     } else {
@@ -70,12 +68,12 @@ fn handle_focus_event(
         );
     }
 
-    let focused_nice = cfg.focused_nice_for(&event.class);
+    let focused_nice = cfg.focused_nice_for(event.class.as_deref());
     if *current_boosted_nice != Some(focused_nice) {
         if let Err(e) = set_priority(event.pid, focused_nice, dry_run) {
             error!("failed to boost pid {}: {e}", event.pid);
         } else if !dry_run {
-            info!("pid {} ({}) → nice {}", event.pid, event.class, focused_nice);
+            info!("pid {} ({}) → nice {}", event.pid, class, focused_nice);
         }
         *current_boosted_nice = Some(focused_nice);
     }
@@ -181,7 +179,10 @@ async fn main() -> Result<()> {
                                 dry_run,
                             );
                         }
-                        Ok(Some(backend::FocusChange::Unfocused)) => {
+                        Ok(Some(
+                            backend::FocusChange::FocusedWithoutPid
+                            | backend::FocusChange::Unfocused,
+                        )) => {
                             reset_prev(
                                 &mut prev_pid,
                                 &mut prev_addr,
